@@ -105,6 +105,11 @@ export interface ParsedMessage {
   isCompactSummary?: boolean;
   /** API request ID for deduplicating streaming entries */
   requestId?: string;
+  /** Incoming mid-run command delivered to a subagent */
+  queuedCommand?: {
+    originKind: string;
+    sourceUuid?: string;
+  };
 }
 
 // =============================================================================

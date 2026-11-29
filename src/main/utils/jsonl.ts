@@ -107,6 +107,31 @@ function parseChatHistoryEntry(entry: ChatHistoryEntry): ParsedMessage | null {
     return null;
   }
 
+  if (entry.type === 'attachment') {
+    const attachment = entry.attachment;
+    if (attachment?.type !== 'queued_command' || typeof attachment.prompt !== 'string') {
+      return null;
+    }
+
+    return {
+      uuid: entry.uuid,
+      parentUuid: entry.parentUuid ?? null,
+      type: 'attachment',
+      timestamp: entry.timestamp ? new Date(entry.timestamp) : new Date(),
+      content: attachment.prompt,
+      agentId: entry.agentId,
+      isSidechain: entry.isSidechain ?? false,
+      isMeta: attachment.isMeta === true,
+      toolCalls: [],
+      toolResults: [],
+      queuedCommand: {
+        originKind:
+          typeof attachment.origin?.kind === 'string' ? attachment.origin.kind : 'coordinator',
+        sourceUuid: typeof attachment.source_uuid === 'string' ? attachment.source_uuid : undefined,
+      },
+    };
+  }
+
   const type = parseMessageType(entry.type);
   if (!type) {
     return null;

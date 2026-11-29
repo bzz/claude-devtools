@@ -29,7 +29,8 @@ export type MessageType =
   | 'system'
   | 'summary'
   | 'file-history-snapshot'
-  | 'queue-operation';
+  | 'queue-operation'
+  | 'attachment';
 
 /**
  * Message category for chunk building.

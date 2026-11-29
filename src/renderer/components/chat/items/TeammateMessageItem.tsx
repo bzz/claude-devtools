@@ -128,8 +128,11 @@ export const TeammateMessageItem: React.FC<TeammateMessageItemProps> = ({
 
   // Detect operational noise
   const noiseLabel = useMemo(
-    () => detectNoise(teammateMessage.content, teammateMessage.teammateId),
-    [teammateMessage.content, teammateMessage.teammateId]
+    () =>
+      teammateMessage.isQueuedCommand
+        ? null
+        : detectNoise(teammateMessage.content, teammateMessage.teammateId),
+    [teammateMessage.content, teammateMessage.teammateId, teammateMessage.isQueuedCommand]
   );
 
   // Detect resent/duplicate messages
@@ -206,7 +209,7 @@ export const TeammateMessageItem: React.FC<TeammateMessageItemProps> = ({
 
         {/* "Message" type label — parallels SubagentItem's model info */}
         <span className="text-[10px] uppercase tracking-wide" style={{ color: CARD_ICON_MUTED }}>
-          Message
+          {teammateMessage.isQueuedCommand ? 'Incoming message' : 'Message'}
         </span>
 
         {/* Reply indicator — shows which SendMessage triggered this response */}
@@ -240,6 +243,17 @@ export const TeammateMessageItem: React.FC<TeammateMessageItemProps> = ({
         <span className="flex-1 truncate text-xs" style={{ color: CARD_TEXT_LIGHT }}>
           {truncatedSummary || 'Teammate message'}
         </span>
+
+        {teammateMessage.isQueuedCommand && (
+          <time
+            className="shrink-0 text-[10px]"
+            style={{ color: CARD_ICON_MUTED }}
+            dateTime={teammateMessage.timestamp.toISOString()}
+            title={teammateMessage.timestamp.toLocaleString()}
+          >
+            {teammateMessage.timestamp.toLocaleTimeString()}
+          </time>
+        )}
 
         {/* Context impact — tokens injected into main session */}
         {teammateMessage.tokenCount != null && teammateMessage.tokenCount > 0 && (

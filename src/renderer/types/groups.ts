@@ -241,6 +241,8 @@ export interface TeammateMessage {
   replyToSummary?: string;
   /** Tool call ID of the SendMessage that triggered this response */
   replyToToolId?: string;
+  /** This message was delivered as a mid-run queued command */
+  isQueuedCommand?: boolean;
 }
 
 /**

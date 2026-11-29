@@ -134,6 +134,7 @@ Claude Code stores per-project memory at `~/.claude/projects/<project>/memory/` 
 ### [Team & Subagent Trees](https://claude-dev.tools/docs/subagents)
 
 Isolated execution trees per agent with tool traces, token metrics, duration, and cost. Nested agents render recursively.
+Mid-run queued messages appear in the receiving agent's trace with their sender and delivery time.
 
 ### [Tool Call Inspector](https://claude-dev.tools/docs/tool-calls)
 

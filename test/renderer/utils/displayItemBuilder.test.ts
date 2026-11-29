@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
+import { parseJsonlLine } from '../../../src/main/utils/jsonl';
 import { buildDisplayItemsFromMessages } from '../../../src/renderer/utils/displayItemBuilder';
 import type { ParsedMessage } from '../../../src/main/types/messages';
+
+let messageCounter = 0;
 
 /**
  * Helper to create a minimal ParsedMessage for testing.
  */
-function makeMessage(overrides: Partial<ParsedMessage> & Pick<ParsedMessage, 'type' | 'content'>): ParsedMessage {
+function makeMessage(
+  overrides: Partial<ParsedMessage> & Pick<ParsedMessage, 'type' | 'content'>
+): ParsedMessage {
   return {
-    uuid: `msg-${Math.random().toString(36).slice(2, 8)}`,
+    uuid: `test-${++messageCounter}`,
     parentUuid: null,
     timestamp: new Date('2025-01-01T00:00:00Z'),
     isMeta: false,
@@ -19,6 +24,47 @@ function makeMessage(overrides: Partial<ParsedMessage> & Pick<ParsedMessage, 'ty
 }
 
 describe('buildDisplayItemsFromMessages', () => {
+  it('renders a parsed queued command between the surrounding subagent events', () => {
+    const queued = parseJsonlLine(
+      JSON.stringify({
+        type: 'attachment',
+        uuid: 'queued-1',
+        parentUuid: 'before',
+        timestamp: '2025-01-01T00:00:01Z',
+        isSidechain: true,
+        agentId: 'agent-1',
+        attachment: {
+          type: 'queued_command',
+          prompt: 'Address this first',
+          isMeta: true,
+        },
+        rendered: [{ content: '<system-reminder>Address this first</system-reminder>' }],
+      })
+    );
+    if (!queued) throw new Error('Expected queued command');
+
+    const before = makeMessage({
+      type: 'assistant',
+      content: [{ type: 'text', text: 'Before' }],
+      timestamp: new Date('2025-01-01T00:00:00Z'),
+    });
+    const after = makeMessage({
+      type: 'assistant',
+      content: [{ type: 'text', text: 'After' }],
+      timestamp: new Date('2025-01-01T00:00:02Z'),
+    });
+    const items = buildDisplayItemsFromMessages([before, queued, after], []);
+    expect(items.map((item) => item.type)).toEqual(['output', 'teammate_message', 'output']);
+    expect(items[1]).toMatchObject({
+      teammateMessage: {
+        teammateId: 'coordinator',
+        content: 'Address this first',
+        timestamp: new Date('2025-01-01T00:00:01Z'),
+        isQueuedCommand: true,
+      },
+    });
+  });
+
   describe('subagent tool results with isMeta=false', () => {
     it('should collect tool results from user messages without isMeta field', () => {
       // Simulates real subagent JSONL where user messages with tool_result

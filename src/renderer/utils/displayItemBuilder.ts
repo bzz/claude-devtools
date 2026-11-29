@@ -54,6 +54,7 @@ function linkTeammateReplies(items: AIGroupDisplayItem[]): void {
     const item = items[i];
     if (item.type !== 'teammate_message') continue;
     const tmMsg = item.teammateMessage;
+    if (tmMsg.isQueuedCommand) continue;
 
     // Scan backwards for the most recent SendMessage to this teammate
     for (let j = i - 1; j >= 0; j--) {
@@ -362,6 +363,28 @@ export function buildDisplayItemsFromMessages(
     const msg = messages[messageIndex];
     const msgTimestamp = toDate(msg.timestamp);
 
+    if (
+      msg.type === 'attachment' &&
+      msg.isSidechain &&
+      msg.queuedCommand &&
+      typeof msg.content === 'string'
+    ) {
+      displayItems.push({
+        type: 'teammate_message',
+        teammateMessage: {
+          id: msg.uuid,
+          teammateId: msg.queuedCommand.originKind,
+          color: '',
+          summary: msg.content,
+          content: msg.content,
+          timestamp: msgTimestamp,
+          tokenCount: estimateTokens(msg.content),
+          isQueuedCommand: true,
+        },
+      });
+      continue;
+    }
+
     // Detect compact boundary (before regular user message handling)
     if (msg.isCompactSummary) {
       const preTokens = getLastAssistantInputTokens(messageIndex);
@@ -425,8 +448,7 @@ export function buildDisplayItemsFromMessages(
       }
       // Only treat as subagent input if there are NO tool_result blocks in this message
       const hasToolResults =
-        Array.isArray(msg.content) &&
-        msg.content.some((b) => b.type === 'tool_result');
+        Array.isArray(msg.content) && msg.content.some((b) => b.type === 'tool_result');
       if (rawText.trim() && !hasToolResults) {
         displayItems.push({
           type: 'subagent_input',

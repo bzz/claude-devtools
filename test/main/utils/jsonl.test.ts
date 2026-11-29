@@ -3,7 +3,11 @@ import * as os from 'os';
 import * as path from 'path';
 import { describe, expect, it } from 'vitest';
 
-import { analyzeSessionFileMetadata, calculateMetrics } from '../../../src/main/utils/jsonl';
+import {
+  analyzeSessionFileMetadata,
+  calculateMetrics,
+  parseJsonlLine,
+} from '../../../src/main/utils/jsonl';
 import type { ParsedMessage } from '../../../src/main/types';
 
 // Helper to create a minimal ParsedMessage
@@ -24,6 +28,56 @@ function createMessage(overrides: Partial<ParsedMessage> = {}): ParsedMessage {
 }
 
 describe('jsonl', () => {
+  describe('queued command attachments', () => {
+    const entry = {
+      type: 'attachment',
+      uuid: 'queued-1',
+      parentUuid: 'parent-1',
+      timestamp: '2026-01-01T00:00:00.000Z',
+      isSidechain: true,
+      agentId: 'agent-1',
+      attachment: {
+        type: 'queued_command',
+        prompt: 'Check the regression first',
+        origin: { kind: 'teammate' },
+        source_uuid: 'source-1',
+        isMeta: true,
+      },
+      rendered: [{ content: '<system-reminder>wrapped</system-reminder>' }],
+    };
+
+    it('preserves the clean prompt and delivery metadata even when meta', () => {
+      expect(parseJsonlLine(JSON.stringify(entry))).toMatchObject({
+        type: 'attachment',
+        uuid: 'queued-1',
+        parentUuid: 'parent-1',
+        timestamp: new Date('2026-01-01T00:00:00.000Z'),
+        isSidechain: true,
+        agentId: 'agent-1',
+        isMeta: true,
+        content: 'Check the regression first',
+        queuedCommand: { originKind: 'teammate', sourceUuid: 'source-1' },
+      });
+    });
+
+    it('defaults the sender and ignores unrelated or malformed attachments', () => {
+      const attachment = { type: 'queued_command', prompt: 'hello' };
+      expect(parseJsonlLine(JSON.stringify({ ...entry, attachment }))?.queuedCommand).toEqual({
+        originKind: 'coordinator',
+        sourceUuid: undefined,
+      });
+      expect(parseJsonlLine(JSON.stringify({ ...entry, isSidechain: false }))?.isSidechain).toBe(
+        false
+      );
+      expect(
+        parseJsonlLine(JSON.stringify({ ...entry, attachment: { type: 'other' } }))
+      ).toBeNull();
+      expect(
+        parseJsonlLine(JSON.stringify({ ...entry, attachment: { type: 'queued_command' } }))
+      ).toBeNull();
+    });
+  });
+
   describe('calculateMetrics', () => {
     it('should return empty metrics for empty messages array', () => {
       const result = calculateMetrics([]);

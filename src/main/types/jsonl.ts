@@ -18,7 +18,8 @@ type EntryType =
   | 'system'
   | 'summary'
   | 'file-history-snapshot'
-  | 'queue-operation';
+  | 'queue-operation'
+  | 'attachment';
 
 type ContentType = 'text' | 'thinking' | 'tool_use' | 'tool_result' | 'image';
 
@@ -209,13 +210,28 @@ export interface QueueOperationEntry extends BaseEntry {
   operation: string;
 }
 
+export interface AttachmentEntry extends BaseEntry {
+  type: 'attachment';
+  parentUuid?: string | null;
+  isSidechain?: boolean;
+  agentId?: string;
+  attachment?: {
+    type?: string;
+    prompt?: string;
+    origin?: { kind?: string };
+    source_uuid?: string;
+    isMeta?: boolean;
+  };
+}
+
 export type ChatHistoryEntry =
   | UserEntry
   | AssistantEntry
   | SystemEntry
   | SummaryEntry
   | FileHistorySnapshotEntry
-  | QueueOperationEntry;
+  | QueueOperationEntry
+  | AttachmentEntry;
 
 /**
  * Conversational entries - entries that represent chat messages.
